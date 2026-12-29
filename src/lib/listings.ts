@@ -176,6 +176,9 @@ const kinds: Partial<Record<Name, Kind>> = {
   plot: 'land',
 };
 
+/** The ads whose only picture is a screenshot of a map. */
+const noPhoto = ['2232137', '6960155'];
+
 export const listings = ads
   .trim()
   .split('\n')
@@ -190,10 +193,29 @@ export const listings = ads
       price: Number(price),
       rent: more.includes('rent'),
       renovate: more.includes('renovate'),
+      // The first photo of the ad, in public/ads.
+      photo: noPhoto.includes(id) ? undefined : `ads/${id}.webp`,
       url: `https://www.indomio.gr/aggelies/${id}/`,
     };
   })
   // Sales first, then rents, each from the cheapest up.
   .sort((a, b) => Number(a.rent) - Number(b.rent) || a.price - b.price);
+
+/** The ones that open the list, for their photos: a bit of everything. */
+const first = [
+  '10973657',
+  '10113409',
+  '5323105',
+  '13000123',
+  '4458431',
+  '12442997',
+  '6865531',
+  '891567',
+  '12423813',
+];
+export const shown = [
+  ...first.map((id) => listings.find((one) => one.id === id)!),
+  ...listings.filter((one) => !first.includes(one.id)),
+];
 
 export type Listing = (typeof listings)[number];

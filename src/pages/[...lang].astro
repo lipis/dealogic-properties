@@ -1,7 +1,7 @@
 ---
 import '@fontsource-variable/commissioner/flar.css';
 import '../styles/site.css';
-import { listings } from '../lib/listings';
+import { listings, shown } from '../lib/listings';
 import { flags, home, langs, link, money, texts, type Lang } from '../text';
 
 export const getStaticPaths = () =>
@@ -151,7 +151,7 @@ const map =
     <section class="list" id="list">
       <h2>{text.list}</h2>
       <ul class="ads">
-        {listings.map((one) => (
+        {shown.map((one) => (
           <li
             data-id={one.id}
             data-kind={one.kind}
@@ -160,11 +160,19 @@ const map =
             data-rent={`${one.rent}`}
           >
             <a href={one.url}>
+              {one.photo && (
+                <img
+                  src={link(one.photo)}
+                  alt=""
+                  width="640"
+                  height="480"
+                  loading="lazy"
+                />
+              )}
               <span class="name">{text.names[one.name]}</span>
               <span class="place">{one.place[lang === 'el' ? 0 : 1]}</span>
               <span class="price">
-                {euros(one.price)}
-                {one.rent && <small>{text.month}</small>}
+                {euros(one.price)} {one.rent && <small>{text.month}</small>}
               </span>
               {one.renovate && <span class="works">{text.renovate}</span>}
               <span class="go">{text.ad}</span>
@@ -244,6 +252,13 @@ const map =
 
     <section class="contact">
       <h2>{text.contact.title}</h2>
+      <img
+        class="logo"
+        src={link('logo.png')}
+        alt="Dealogic Properties"
+        width="95"
+        height="100"
+      />
       <address>
         <strong>{text.contact.person}</strong>
         Dealogic Properties
