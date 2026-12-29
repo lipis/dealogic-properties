@@ -1,0 +1,279 @@
+---
+import '@fontsource-variable/commissioner/flar.css';
+import '../styles/site.css';
+import { listings } from '../lib/listings';
+import { flags, home, langs, link, money, texts, type Lang } from '../text';
+
+export const getStaticPaths = () =>
+  langs.map((lang) => ({
+    params: { lang: lang === 'el' ? undefined : lang },
+    props: { lang },
+  }));
+
+const { lang } = Astro.props as { lang: Lang };
+const text = texts[lang];
+const euros = money(lang);
+const address = (path: string) => new URL(path, Astro.site).href;
+const options = ({ label, ...all }: Record<string, string>) =>
+  Object.entries(all).map(([key, name]) => ({
+    value: key === 'any' ? '' : key,
+    name,
+  }));
+const limits = {
+  buy: [100_000, 200_000, 500_000, 1_000_000],
+  rent: [5_000, 10_000, 20_000],
+};
+const count = (...kinds: string[]) =>
+  listings.filter((one) => kinds.includes(one.kind)).length;
+const sales = listings.filter((one) => !one.rent);
+const numbers = [
+  [count('building'), text.range.buildings],
+  [count('flat', 'house'), text.range.homes],
+  [count('shop', 'office', 'industrial'), text.range.work],
+  [count('land'), text.range.land],
+];
+const map =
+  'https://www.google.com/maps/search/?api=1&query=' +
+  encodeURIComponent('Μεγάλου Αλεξάνδρου 7, Τρίλοφος, Θεσσαλονίκη');
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{text.title}</title>
+    <meta name="description" content={text.description} />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#141a44" />
+    <link rel="icon" href={link('favicon.svg')} type="image/svg+xml" />
+    <link rel="canonical" href={address(home(lang))} />
+    {langs.map((other) => (
+      <link rel="alternate" hreflang={other} href={address(home(other))} />
+    ))}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={text.title} />
+    <meta property="og:description" content={text.description} />
+    <meta property="og:url" content={address(home(lang))} />
+    <meta property="og:image" content={address(link(`${lang}.jpg`))} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <div class="night">
+      <header>
+        <a class="brand" href={home(lang)}>
+          Dealogic <span>Properties</span>
+        </a>
+        <nav aria-label={text.menu}>
+          {langs.map((other) => (
+            <a
+              href={home(other)}
+              lang={other}
+              hreflang={other}
+              aria-label={texts[other].name}
+              aria-current={other === lang ? 'page' : undefined}
+            >
+              <img src={flags[other].src} alt="" width="20" height="15" />
+              <span>{other === 'el' ? 'ΕΛ' : 'EN'}</span>
+            </a>
+          ))}
+        </nav>
+      </header>
+
+      <main class="search">
+        <div class="say">
+          <h1>{text.hero}</h1>
+          <p class="intro">{text.intro}</p>
+          <form class="sentence">
+            <span>{text.want}</span>
+            <select name="deal" aria-label={text.deal.label}>
+              {options(text.deal).map(({ value, name }) => (
+                <option value={value}>{name}</option>
+              ))}
+            </select>
+            <select name="what" aria-label={text.what.label}>
+              {options(text.what).map(({ value, name }) => (
+                <option value={value}>{name}</option>
+              ))}
+            </select>
+            <select name="where" aria-label={text.where.label}>
+              {options(text.where).map(({ value, name }) => (
+                <option value={value}>{name}</option>
+              ))}
+            </select>
+            <select name="limit" aria-label={text.limit.label}>
+              <option value="">{text.limit.any}</option>
+              {(['buy', 'rent'] as const).map((deal) =>
+                limits[deal].map((amount) => (
+                  <option value={amount} data-deal={deal}>
+                    {text.limit[deal].replace('{}', euros(amount))}
+                  </option>
+                )),
+              )}
+            </select>
+          </form>
+          <p class="answer">
+            <strong
+              class="found"
+              role="status"
+              data-none={text.found.none}
+              data-one={text.found.one}
+              data-many={text.found.many}
+            >
+              {text.found.many.replace('{}', `${sales.length}`)}
+            </strong>
+            <a href="#list">{text.see}</a>
+          </p>
+        </div>
+
+        <div class="city">
+          <canvas aria-hidden="true"></canvas>
+          {Object.entries(text.zones).map(([zone, name]) => (
+            <span class="zone" data-zone={zone} aria-hidden="true">
+              {name}
+            </span>
+          ))}
+          <p class="touch" aria-hidden="true">
+            {text.touch}
+          </p>
+          <div class="card" hidden>
+            <div></div>
+            <button type="button" aria-label={text.close}>
+              ×
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <section class="list" id="list">
+      <h2>{text.list}</h2>
+      <ul class="ads">
+        {listings.map((one) => (
+          <li
+            data-id={one.id}
+            data-kind={one.kind}
+            data-zone={one.zone}
+            data-price={one.price}
+            data-rent={`${one.rent}`}
+          >
+            <a href={one.url}>
+              <span class="name">{text.names[one.name]}</span>
+              <span class="place">{one.place[lang === 'el' ? 0 : 1]}</span>
+              <span class="price">
+                {euros(one.price)}
+                {one.rent && <small>{text.month}</small>}
+              </span>
+              {one.renovate && <span class="works">{text.renovate}</span>}
+              <span class="go">{text.ad}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <button class="more" type="button" hidden>
+        {text.more}
+      </button>
+      <p class="small">{text.source}</p>
+    </section>
+
+    <section class="range">
+      <h2>{text.range.title}</h2>
+      <p class="ends">
+        <span>{euros(sales[0].price)}</span>
+        <i aria-hidden="true"></i>
+        <span>{euros(sales.at(-1)!.price)}</span>
+      </p>
+      <p>{text.range.text}</p>
+      <dl>
+        {numbers.map(([number, name]) => (
+          <div>
+            <dt>{name}</dt>
+            <dd>{number}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="sum">
+      <div>
+        <h2>{text.sum.title}</h2>
+        <p>{text.sum.text}</p>
+      </div>
+      <form>
+        <label>
+          {text.sum.price}
+          <span>
+            <input
+              name="price"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              step="any"
+              value="100000"
+            />{' '}
+            €
+          </span>
+        </label>
+        <label>
+          {text.sum.rent}
+          <span>
+            <input
+              name="rent"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              step="any"
+              value="450"
+            />{' '}
+            €
+          </span>
+        </label>
+        <output>
+          <span>
+            <b class="yield"></b> {text.sum.yield}
+          </span>
+          <span>
+            <b class="years"></b> {text.sum.years}
+          </span>
+        </output>
+        <p class="small">{text.sum.note}</p>
+      </form>
+    </section>
+
+    <section class="contact">
+      <h2>{text.contact.title}</h2>
+      <address>
+        <strong>{text.contact.person}</strong>
+        Dealogic Properties
+        <br />
+        {text.contact.street}
+        <br />
+        {text.contact.town}
+      </address>
+      <p class="ways">
+        <a
+          class="button"
+          href="https://www.spitogatos.gr/mesites/ALBANOS-GIORGOS/8760"
+        >
+          {text.contact.spitogatos}
+        </a>
+        <a href="https://www.indomio.gr/mesitika-grafeia/382199/">
+          {text.contact.indomio}
+        </a>
+        <a href={map}>{text.contact.map}</a>
+      </p>
+    </section>
+
+    <footer>
+      <p>
+        {text.made} <a href="https://lipis.dev">Lipis</a>
+      </p>
+      <p>{text.draft}</p>
+    </footer>
+    <script>
+      import '../scripts/search';
+    </script>
+  </body>
+</html>
